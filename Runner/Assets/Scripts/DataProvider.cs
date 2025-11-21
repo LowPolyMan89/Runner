@@ -29,13 +29,18 @@ public class DataProvider : MonoBehaviour
     public List<CraftComponentConfig> upgradeComponentConfigs = new List<CraftComponentConfig>();
     private void Awake()
     {
-        if(Instance != this)
-            Instance = this;
+        if (Instance != null && Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+
+        Instance = this;
 
         EventManager = GameObject.FindObjectOfType<EventManager>();
         LocalDataManager = new LocalDataManager();
         Profile = new Profile();
-        DontDestroyOnLoad(this.gameObject);
+        DontDestroyOnLoad(gameObject);
     }
 
     public void AddBuilding(Building building)
@@ -52,27 +57,7 @@ public class DataProvider : MonoBehaviour
 
     public void RemoveNullBuldings()
     {
-        // Find Fist Null Element in O(n)
-        var count = buildings.Count;
-        for (var i = 0; i < count; i++)
-        {
-            if (buildings[i] == null)
-            {
-                // Current Position
-                int newCount = i++;
-                // Copy non-empty elements to current position in O(n)
-                for (; i < count; i++)
-                {
-                    if (buildings[i] != null)
-                    {
-                        buildings[newCount++] = buildings[i];
-                    }
-                }
-                // Remove Extra Positions O(n)
-                buildings.RemoveRange(newCount, count - newCount);
-                break;
-            }
-        }
+        buildings.RemoveAll(building => building == null);
     }
 
     public List<Building> GetBuildings()
@@ -467,29 +452,21 @@ public class Profile
 
     public void AddResource(string id, int value)
     {
-        bool isHave = false;
-
         foreach (var r in Resources)
         {
-            if (r.ID.Contains(id))
+            if (r.ID == id)
             {
-                isHave = true;
                 r.Value += value;
                 DataProvider.Instance.SaveLoad(SaveLoadEnum.Save);
                 return;
             }
         }
 
-        if(!isHave)
-        {
-            Resource resource = new Resource();
-            resource.ID = id;
-            resource.Value = value;
-            Resources.Add(resource);
-            return;
-        }
-
-
+        Resource resource = new Resource();
+        resource.ID = id;
+        resource.Value = value;
+        Resources.Add(resource);
+        DataProvider.Instance.SaveLoad(SaveLoadEnum.Save);
     }
 
     public bool SubstractResource(string id, int value)
